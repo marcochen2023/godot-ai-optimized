@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "godot": {
+      "type": "websocket",
+      "url": "ws://127.0.0.1:6550"
+    }
+  }
+}

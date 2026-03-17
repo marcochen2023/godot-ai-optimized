@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Optimized Godot Engine — 操作指南</title>
+<style>
+  :root {
+    --primary: #478cbf;
+    --primary-dark: #365e7a;
+    --accent: #e74c3c;
+    --bg: #0d1117;
+    --card: #161b22;
+    --card-hover: #1c2230;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --border: #30363d;
+    --green: #3fb950;
+    --orange: #d29922;
+    --purple: #a371f7;
+    --code-bg: #0d1117;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  /* ── Top Nav ── */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 32px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo svg { width: 32px; height: 32px; }
+  .logo span { font-size: 18px; font-weight: 700; color: var(--primary); }
+  .logo small { font-size: 12px; color: var(--text-dim); margin-left: 4px; }
+  .page-indicator { display: flex; gap: 6px; align-items: center; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--border); cursor: pointer;
+    transition: all .3s;
+  }
+  .dot.active { background: var(--primary); transform: scale(1.3); }
+  .nav-btns { display: flex; gap: 8px; }
+  .nav-btns button {
+    padding: 8px 20px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text);
+    border-radius: 8px; cursor: pointer; font-size: 14px;
+    transition: all .2s;
+  }
+  .nav-btns button:hover { background: var(--primary); border-color: var(--primary); }
+  .nav-btns button:disabled { opacity: .3; cursor: default; }
+
+  /* ── Slides Container ── */
+  .slides-wrapper {
+    margin-top: 57px;
+    height: calc(100vh - 57px);
+    overflow: hidden;
+    position: relative;
+  }
+  .slide {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    padding: 48px 64px;
+    overflow-y: auto;
+    opacity: 0;
+    transform: translateX(80px);
+    transition: all .45s cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1; transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit-left {
+    opacity: 0; transform: translateX(-80px);
+  }
+
+  /* ── Slide Content ── */
+  .slide h1 {
+    font-size: 40px; font-weight: 800;
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .slide .subtitle {
+    font-size: 18px; color: var(--text-dim);
+    margin-bottom: 40px;
+  }
+  .slide h2 {
+    font-size: 22px; font-weight: 700;
+    color: var(--primary); margin: 28px 0 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .slide h2 .icon { font-size: 24px; }
+  .slide p, .slide li {
+    font-size: 16px; line-height: 1.75;
+    color: var(--text);
+  }
+  .slide ul, .slide ol { padding-left: 24px; }
+  .slide li { margin-bottom: 6px; }
+
+  /* ── Cards Grid ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px; margin-top: 20px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: all .25s;
+  }
+  .card:hover {
+    border-color: var(--primary);
+    background: var(--card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(71,140,191,.12);
+  }
+  .card .card-icon { font-size: 32px; margin-bottom: 12px; display: block; }
+  .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .card p { font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+
+  /* ── Code Blocks ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 12px 0 20px;
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.7;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  }
+  code {
+    font-family: inherit;
+    color: #79c0ff;
+  }
+  .kw { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .cmt { color: #8b949e; }
+  .fn { color: #d2a8ff; }
+  .num { color: #79c0ff; }
+
+  /* ── Inline code ── */
+  p code, li code {
+    background: rgba(110,118,129,.15);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 14px;
+    color: #79c0ff;
+  }
+
+  /* ── Step list ── */
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 16px 20px 16px 64px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    transition: border-color .2s;
+  }
+  .steps li:hover { border-color: var(--primary); }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; left: 18px; top: 50%;
+    transform: translateY(-50%);
+    width: 32px; height: 32px;
+    background: var(--primary);
+    color: #fff; font-weight: 800;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+
+  /* ── Table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--primary); font-weight: 700; background: rgba(71,140,191,.08); }
+  tr:hover td { background: rgba(71,140,191,.04); }
+
+  /* ── Badge ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-blue { background: rgba(71,140,191,.15); color: var(--primary); }
+  .badge-green { background: rgba(63,185,80,.15); color: var(--green); }
+  .badge-orange { background: rgba(210,153,34,.15); color: var(--orange); }
+  .badge-purple { background: rgba(163,113,247,.15); color: var(--purple); }
+
+  /* ── Callout ── */
+  .callout {
+    border-left: 4px solid var(--primary);
+    background: rgba(71,140,191,.06);
+    padding: 16px 20px;
+    border-radius: 0 10px 10px 0;
+    margin: 16px 0;
+  }
+  .callout.warn { border-color: var(--orange); background: rgba(210,153,34,.06); }
+  .callout.success { border-color: var(--green); background: rgba(63,185,80,.06); }
+  .callout strong { display: block; margin-bottom: 4px; }
+
+  /* ── Two Column ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 20px;
+  }
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .slide { padding: 32px 24px; }
+    .slide h1 { font-size: 28px; }
+  }
+
+  /* ── Hero ── */
+  .hero-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 80%;
+    text-align: center;
+  }
+  .hero-center h1 { font-size: 52px; margin-bottom: 16px; }
+  .hero-center .subtitle { font-size: 20px; max-width: 600px; }
+  .hero-features {
+    display: flex; gap: 16px; margin-top: 32px; flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hero-features .badge { font-size: 14px; padding: 6px 16px; }
+
+  /* ── Flow diagram ── */
+  .flow {
+    display: flex; align-items: center; gap: 0;
+    flex-wrap: wrap; justify-content: center;
+    margin: 20px 0;
+  }
+  .flow-step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    min-width: 140px;
+  }
+  .flow-step .icon { font-size: 24px; display: block; margin-bottom: 6px; }
+  .flow-step .label { font-size: 13px; color: var(--text-dim); }
+  .flow-arrow { font-size: 22px; color: var(--primary); margin: 0 6px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Keyboard ── */
+  .key-hint {
+    position: fixed; bottom: 16px; right: 32px;
+    font-size: 12px; color: var(--text-dim);
+    z-index: 100;
+  }
+  kbd {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 4px;
+    font-family: inherit; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Top Bar ── -->
+<div class="top-bar">
+  <div class="logo">
+    <svg viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="15" fill="#478cbf"/>
+      <text x="16" y="22" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold" font-family="sans-serif">G</text>
+    </svg>
+    <span>AI-Optimized Godot</span>
+    <small>操作指南 v2.0</small>
+  </div>
+  <div class="page-indicator" id="dots"></div>
+  <div class="nav-btns">
+    <button id="prevBtn" onclick="navigate(-1)">&#9664; 上一頁</button>
+    <button id="nextBtn" onclick="navigate(1)">下一頁 &#9654;</button>
+  </div>
+</div>
+
+<div class="slides-wrapper">
+
+<!-- ════════════════════════════════════════ SLIDE 0 ════ -->
+<div class="slide active" data-slide="0">
+  <div class="hero-center">
+    <h1>AI-Optimized Godot Engine</h1>
+    <p class="subtitle">
+      整合 Model Context Protocol (MCP) 的 Godot 引擎，讓 AI 直接控制遊戲編輯器。<br>
+      34 個 MCP 工具 · 12 個資源 · 3 個提示模板 · 完整 CLI 工具鏈
+    </p>
+    <div class="hero-features">
+      <span class="badge badge-blue">C++ MCP Server</span>
+      <span class="badge badge-green">WebSocket 6550</span>
+      <span class="badge badge-purple">Claude Code 整合</span>
+      <span class="badge badge-orange">一鍵生成遊戲</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 1 ════ -->
+<div class="slide" data-slide="1">
+  <h1>1. 啟動編輯器</h1>
+  <p class="subtitle">你的第一步：找到並執行編譯好的 Godot 編輯器</p>
+
+  <div class="two-col">
+    <div>
+      <h2><span class="icon">📂</span>編譯產出位置</h2>
+      <p>編譯完成後，執行檔位於專案根目錄的 <code>bin/</code> 資料夾：</p>
+      <pre><code>godot/bin/
+├── <span class="fn">godot.windows.editor.x86_64.exe</span>          <span class="cmt"># 主編輯器</span>
+└── <span class="fn">godot.windows.editor.x86_64.console.exe</span>  <span class="cmt"># 帶終端視窗</span></code></pre>
+
+      <div class="callout">
+        <strong>選哪個？</strong>
+        一般開發用 <code>.exe</code> 即可。需要看 MCP 伺服器 log 時用 <code>.console.exe</code>。
+      </div>
+    </div>
+    <div>
+      <h2><span class="icon">🚀</span>啟動方式</h2>
+      <ol class="steps">
+        <li>雙擊 <code>godot.windows.editor.x86_64.exe</code></li>
+        <li>在 Project Manager 中建立新專案或開啟已有專案</li>
+        <li>進入編輯器後，MCP 伺服器<strong>自動啟動</strong>在 <code>ws://127.0.0.1:6550</code></li>
+      </ol>
+
+      <div class="callout success">
+        <strong>✅ 無需額外設定</strong>
+        MCP 伺服器是內建的 C++ 模組，編輯器啟動時自動運行，零配置。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 2 ════ -->
+<div class="slide" data-slide="2">
+  <h1>2. 連接 Claude Code</h1>
+  <p class="subtitle">全自動化 — 開啟專案即完成所有設定，零手動操作</p>
+
+  <div class="two-col">
+    <div>
+      <h2><span class="icon">🤖</span>全自動模式（預設）</h2>
+      <p>這個版本的 Godot 已內建自動化設定，你<strong>不需要手動建立任何檔案</strong>：</p>
+      <ol class="steps">
+        <li>用此版本的 Godot <strong>開啟任意專案</strong></li>
+        <li>編輯器自動啟動 MCP 伺服器（port 6550）</li>
+        <li>編輯器自動在專案根目錄生成 <code>.mcp.json</code></li>
+        <li>在專案目錄執行 <code>claude</code> — 自動連接，開始開發！</li>
+      </ol>
+
+      <div class="callout success">
+        <strong>✅ 零配置體驗</strong>
+        <code>.mcp.json</code> 會在編輯器啟動時自動生成。如果你已有自訂的 <code>.mcp.json</code>，系統<strong>不會覆蓋</strong>它。
+      </div>
+    </div>
+    <div>
+      <h2><span class="icon">📄</span>自動生成的 .mcp.json 內容</h2>
+      <pre><code>{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"godot"</span>: {
+      <span class="str">"type"</span>: <span class="str">"websocket"</span>,
+      <span class="str">"url"</span>: <span class="str">"ws://127.0.0.1:6550"</span>
+    }
+  }
+}</code></pre>
+
+      <div class="callout warn">
+        <strong>⚠️ 唯一注意事項</strong>
+        請先啟動 Godot 編輯器，再啟動 Claude Code。<br>
+        因為 MCP 伺服器需要先運行，Claude Code 才能連接。
+      </div>
+
+      <h2><span class="icon">⚙️</span>自訂 MCP 設定</h2>
+      <p>如需修改 port 或 host，到<br>
+      <code>Editor > Editor Settings > Network > MCP Server</code></p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 3 ════ -->
+<div class="slide" data-slide="3">
+  <h1>3. MCP 工具總覽</h1>
+  <p class="subtitle">34 個工具，涵蓋場景、腳本、專案、動畫、執行和編輯器操作</p>
+
+  <div class="cards">
+    <div class="card">
+      <span class="card-icon">🌳</span>
+      <h3>場景工具 <span class="badge badge-blue">8 個</span></h3>
+      <p>
+        <code>get_scene_tree</code> 查看場景樹<br>
+        <code>create_node</code> 建立節點<br>
+        <code>delete_node</code> 刪除節點<br>
+        <code>modify_node</code> 修改屬性<br>
+        <code>save_scene</code> / <code>load_scene</code><br>
+        <code>build_scene</code> 一鍵建構場景<br>
+        <code>connect_signal</code> 連接信號
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-icon">📝</span>
+      <h3>腳本工具 <span class="badge badge-green">7 個</span></h3>
+      <p>
+        <code>create_script</code> 建立腳本<br>
+        <code>edit_script</code> 編輯腳本<br>
+        <code>validate_script</code> 驗證語法<br>
+        <code>get_script_symbols</code> 取得符號<br>
+        <code>attach_script</code> 附加到節點<br>
+        <code>get_script_metadata</code><br>
+        <code>create_script_template</code>
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-icon">📁</span>
+      <h3>專案工具 <span class="badge badge-orange">8 個</span></h3>
+      <p>
+        <code>get_project_structure</code><br>
+        <code>get/set_project_settings</code><br>
+        <code>list_project_files</code><br>
+        <code>list_project_resources</code><br>
+        <code>write_file</code> 寫入任意檔案<br>
+        <code>configure_input_map</code><br>
+        <code>validate_project</code>
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🔍</span>
+      <h3>Introspection <span class="badge badge-purple">2 個</span></h3>
+      <p>
+        <code>introspect_class</code> 查詢完整 API<br>
+        <code>list_classes</code> 列出所有類別<br><br>
+        讓 AI 在執行時期查詢 Godot 引擎的完整類別資訊。
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🎬</span>
+      <h3>動畫 + 執行 <span class="badge badge-blue">4 個</span></h3>
+      <p>
+        <code>create_animation</code> 建立動畫<br>
+        <code>run_scene</code> 執行場景<br>
+        <code>get_errors</code> 取得錯誤<br>
+        <code>get_debug_output</code> 除錯輸出
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-icon">🛠️</span>
+      <h3>編輯器工具 <span class="badge badge-green">5 個</span></h3>
+      <p>
+        <code>get_editor_state</code> 編輯器狀態<br>
+        <code>take_screenshot</code> 截圖<br>
+        <code>execute_editor_script</code><br>
+        <code>create_resource</code> 建立資源<br>
+        <code>get_selected_node</code> / <code>open_scene</code>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 4 ════ -->
+<div class="slide" data-slide="4">
+  <h1>4. 核心工具詳解</h1>
+  <p class="subtitle">最常用的三個強力工具：build_scene、write_file、introspect_class</p>
+
+  <h2><span class="icon">⚡</span>build_scene — 一鍵建構完整場景</h2>
+  <p>用 JSON 描述整個場景結構，一次呼叫就建立節點樹、腳本和信號連接。</p>
+  <pre><code>{
+  <span class="str">"path"</span>: <span class="str">"res://scenes/player.tscn"</span>,
+  <span class="str">"nodes"</span>: [
+    {<span class="str">"name"</span>: <span class="str">"Player"</span>,  <span class="str">"type"</span>: <span class="str">"CharacterBody2D"</span>, <span class="str">"parent"</span>: <span class="kw">null</span>},
+    {<span class="str">"name"</span>: <span class="str">"Sprite"</span>, <span class="str">"type"</span>: <span class="str">"Sprite2D"</span>,       <span class="str">"parent"</span>: <span class="str">"Player"</span>},
+    {<span class="str">"name"</span>: <span class="str">"Hitbox"</span>, <span class="str">"type"</span>: <span class="str">"CollisionShape2D"</span>, <span class="str">"parent"</span>: <span class="str">"Player"</span>}
+  ],
+  <span class="str">"scripts"</span>: {
+    <span class="str">"Player"</span>: <span class="str">"extends CharacterBody2D\nvar speed = 200.0\n..."</span>
+  }
+}</code></pre>
+
+  <div class="two-col">
+    <div>
+      <h2><span class="icon">📄</span>write_file — 寫入任意檔案</h2>
+      <p>建立 GDScript、project.godot、資源等任何文字檔案。自動建立不存在的目錄。</p>
+      <pre><code>{
+  <span class="str">"path"</span>: <span class="str">"res://scripts/enemy.gd"</span>,
+  <span class="str">"content"</span>: <span class="str">"extends CharacterBody2D\n..."</span>
+}</code></pre>
+    </div>
+    <div>
+      <h2><span class="icon">🔎</span>introspect_class — API 查詢</h2>
+      <p>即時查詢任何 Godot 類別的屬性、方法、信號和常數。</p>
+      <pre><code>{
+  <span class="str">"class_name"</span>: <span class="str">"CharacterBody2D"</span>,
+  <span class="str">"include_inherited"</span>: <span class="kw">true</span>,
+  <span class="str">"category"</span>: <span class="str">"properties"</span>
+}</code></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 5 ════ -->
+<div class="slide" data-slide="5">
+  <h1>5. 自動化遊戲生成</h1>
+  <p class="subtitle">Claude Code 可以用一套完整流程，從零開始生成整個遊戲專案</p>
+
+  <div class="flow">
+    <div class="flow-step"><span class="icon">📋</span><strong>generate_game</strong><div class="label">取得步驟指引</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">⚙️</span><strong>write_file</strong><div class="label">建立 project.godot</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">🔍</span><strong>introspect_class</strong><div class="label">查詢 API</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">📝</span><strong>write_file</strong><div class="label">建立 GDScript</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">🌳</span><strong>build_scene</strong><div class="label">建構場景</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">🎮</span><strong>configure_input</strong><div class="label">設定輸入</div></div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step"><span class="icon">✅</span><strong>validate_project</strong><div class="label">驗證專案</div></div>
+  </div>
+
+  <h2><span class="icon">💬</span>實際使用範例</h2>
+  <p>在 Claude Code 中，你只需要用自然語言描述你想做的遊戲：</p>
+
+  <div class="two-col">
+    <div>
+      <pre><code><span class="cmt"># 在 Claude Code 中輸入</span>
+
+<span class="str">"幫我建立一個 2D 平台跳躍遊戲，
+ 有玩家角色、敵人和金幣收集系統"</span>
+
+<span class="cmt"># Claude 會自動：</span>
+<span class="cmt"># 1. 查詢 generate_game 提示</span>
+<span class="cmt"># 2. 建立 project.godot</span>
+<span class="cmt"># 3. 查詢 CharacterBody2D 等 API</span>
+<span class="cmt"># 4. 寫出所有 GDScript</span>
+<span class="cmt"># 5. 建構完整場景</span>
+<span class="cmt"># 6. 設定鍵盤/手把輸入</span>
+<span class="cmt"># 7. 驗證整個專案</span></code></pre>
+    </div>
+    <div>
+      <h2><span class="icon">🎯</span>三個內建提示模板</h2>
+      <table>
+        <tr><th>提示名稱</th><th>用途</th></tr>
+        <tr>
+          <td><code>generate_game</code></td>
+          <td>完整遊戲生成的步驟指引</td>
+        </tr>
+        <tr>
+          <td><code>create_scene</code></td>
+          <td>建構特定場景的指引</td>
+        </tr>
+        <tr>
+          <td><code>godot_api_reference</code></td>
+          <td>查詢特定主題的 API 參考</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 6 ════ -->
+<div class="slide" data-slide="6">
+  <h1>6. 快速開始範例（1-5）</h1>
+  <p class="subtitle">複製貼上到 Claude Code，立刻開始你的第一個遊戲專案 — 入門篇</p>
+
+  <div class="cards" style="grid-template-columns: 1fr 1fr;">
+    <div class="card" style="border-left: 3px solid var(--primary);">
+      <span class="card-icon">🏃</span>
+      <h3>1. 2D 平台跳躍 <span class="badge badge-blue">入門</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立 2D 平台跳躍遊戲：
+- 玩家可左右移動和跳躍（WASD + 空白鍵）
+- 3 個平台，有地面和浮空平台
+- 金幣收集系統，畫面顯示分數
+- 掉落畫面外則重新開始"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--green);">
+      <span class="card-icon">🚀</span>
+      <h3>2. 太空射擊 <span class="badge badge-green">街機</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立縱向太空射擊遊戲：
+- 玩家飛船在底部左右移動
+- 空白鍵發射子彈，敵人從上方出現
+- 擊中得分，被碰到遊戲結束
+- 顯示分數和生命值 UI
+- 每 30 秒敵人速度加快"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--orange);">
+      <span class="card-icon">🐍</span>
+      <h3>3. 貪吃蛇 <span class="badge badge-orange">極簡</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"做經典貪吃蛇遊戲：
+- 網格式移動，方向鍵控制
+- 吃食物變長，食物隨機重生
+- 撞牆或撞自己遊戲結束
+- 顯示長度和最高分
+- 視窗 800x600"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--purple);">
+      <span class="card-icon">🏓</span>
+      <h3>4. 雙人乒乓球 <span class="badge badge-purple">對戰</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立雙人 Pong 乒乓球：
+- 左玩家 W/S，右玩家上下鍵
+- 球碰邊界反彈
+- 球過擋板得分，先得 5 分獲勝
+- 中間虛線分隔，顯示比分
+- 球速逐漸加快"</span></code></pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-left: 3px solid var(--accent); margin-top: 16px;">
+    <span class="card-icon">🗺️</span>
+    <h3>5. 俯視角 RPG 探索 <span class="badge badge-blue">進階</span></h3>
+    <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立俯視角 2D RPG 探索遊戲：WASD 八方向移動，TileMap 地圖（草地、道路、水域），
+3 個 NPC 按 E 對話（顯示對話框），左上角生命值條，水域不可通行"</span></code></pre>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 7 ════ -->
+<div class="slide" data-slide="7">
+  <h1>7. 快速開始範例（6-10）</h1>
+  <p class="subtitle">更多遊戲類型 — 從益智到動作，進階篇</p>
+
+  <div class="cards" style="grid-template-columns: 1fr 1fr;">
+    <div class="card" style="border-left: 3px solid var(--green);">
+      <span class="card-icon">💣</span>
+      <h3>6. 掃雷 <span class="badge badge-green">益智</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立經典掃雷遊戲：
+- 10x10 網格，15 顆地雷
+- 左鍵翻開格子，右鍵插旗標記
+- 數字顯示周圍地雷數量
+- 空格連鎖展開（flood fill）
+- 計時器和剩餘地雷計數
+- 踩到地雷顯示所有地雷位置"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--primary);">
+      <span class="card-icon">🧱</span>
+      <h3>7. 俄羅斯方塊 <span class="badge badge-blue">經典</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立俄羅斯方塊遊戲：
+- 7 種標準方塊（I/O/T/S/Z/J/L）
+- 左右鍵移動，上鍵旋轉，下鍵加速
+- 滿行消除並得分，消多行加倍
+- 右側預覽下一個方塊
+- 等級系統：每消 10 行加速
+- 方塊堆到頂部遊戲結束"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--orange);">
+      <span class="card-icon">🏰</span>
+      <h3>8. 塔防遊戲 <span class="badge badge-orange">策略</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立 2D 塔防遊戲：
+- 敵人沿固定路徑前進
+- 3 種防禦塔：箭塔（快速）、砲塔（範圍）、
+  冰塔（減速）
+- 滑鼠點擊放置塔，花費金幣
+- 消滅敵人獲得金幣
+- 5 波敵人，每波更強
+- 敵人到終點扣生命，歸零則敗"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid var(--purple);">
+      <span class="card-icon">🎲</span>
+      <h3>9. 記憶翻牌 <span class="badge badge-purple">休閒</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立記憶翻牌配對遊戲：
+- 4x4 網格，8 對不同顏色的卡牌
+- 滑鼠點擊翻開，每次翻兩張
+- 配對成功保持翻開，失敗翻回
+- 記錄翻牌次數和用時
+- 全部配對成功顯示勝利畫面
+- 有重新開始按鈕"</span></code></pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-left: 3px solid var(--accent); margin-top: 16px;">
+    <span class="card-icon">⚔️</span>
+    <h3>10. 地牢冒險 <span class="badge badge-blue">挑戰</span></h3>
+    <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立 2D 地牢冒險遊戲：WASD 移動，滑鼠點擊攻擊（揮劍動畫），3 種敵人（史萊姆/骷髏/蝙蝠）有不同
+移動模式，隨機生成房間佈局（至少 5 間），血瓶道具回血，擊殺所有敵人開啟下一間房間的門，
+左上角顯示 HP 條和擊殺數"</span></code></pre>
+  </div>
+
+  <div class="callout success" style="margin-top: 12px;">
+    <strong>💡 小技巧</strong>
+    在任何範例基礎上追加需求：「加背景音樂」「增加第二關」「加存檔功能」。Claude 會在現有專案上持續迭代。遇到錯誤？輸入<strong>「幫我除錯」</strong>即可自動掃描並修復！
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 8 ════ -->
+<div class="slide" data-slide="8">
+  <h1>8. AVG / Galgame 範例</h1>
+  <p class="subtitle">視覺小說愛好者專區 — 5 個完整的劇情遊戲範例，搭配劇情生成與 BGM 導入工具</p>
+
+  <div class="cards" style="grid-template-columns: 1fr 1fr;">
+    <div class="card" style="border-left: 3px solid #ff88aa;">
+      <span class="card-icon">🌸</span>
+      <h3>11. 校園戀愛 AVG <span class="badge badge-purple">經典 Galgame</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立校園戀愛視覺小說遊戲：
+- 3 位可攻略女主角，各有獨立路線
+- 用 generate_story 建立分支劇情 JSON
+- 對話框系統：角色立繪 + 名字 + 文字逐字顯示
+- 選項分支影響好感度，決定結局
+- 背景圖切換（教室/屋頂/公園/咖啡廳）
+- 用 import_bgm 導入日常/緊張/浪漫三首 BGM
+- 存檔/讀檔系統，3 個存檔欄位"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid #66ccff;">
+      <span class="card-icon">🔮</span>
+      <h3>12. 奇幻冒險 VN <span class="badge badge-blue">劇情向</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立奇幻世界視覺小說：
+- 主角穿越到異世界，遇到精靈和魔法師
+- 5 個章節的線性劇情 + 關鍵選擇分支
+- 對話框帶角色情緒變化（開心/驚訝/悲傷）
+- CG 畫廊系統：解鎖的 CG 可在主選單回顧
+- 背景特效：下雨、飄雪、螢火蟲粒子
+- 章節間自動存檔
+- 標題畫面有「新遊戲/繼續/畫廊/設定」"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid #ffaa44;">
+      <span class="card-icon">🔍</span>
+      <h3>13. 推理懸疑 ADV <span class="badge badge-orange">互動推理</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立推理解謎視覺小說：
+- 密室殺人案件，玩家扮演偵探
+- 「調查模式」：點擊畫面物件收集線索
+- 線索收集後解鎖新對話選項
+- 推理環節：從收集的線索中選擇正確答案
+- 選錯答案會進入 Bad Ending
+- 5 個嫌疑人各有不同動機
+- 真相大白時播放專屬 BGM
+- 多結局：真結局 + 2 個 Bad Ending"</span></code></pre>
+    </div>
+
+    <div class="card" style="border-left: 3px solid #aa77ff;">
+      <span class="card-icon">👻</span>
+      <h3>14. 恐怖驚悚 VN <span class="badge badge-purple">氣氛向</span></h3>
+      <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立恐怖氛圍視覺小說：
+- 廢棄學校探索，夜間場景
+- 文字用打字機效果，搭配詭異音效
+- 畫面偶爾閃爍和搖晃（shader 特效）
+- 選項有時間限制，倒數 5 秒自動選擇
+- 手機介面：角色間傳送訊息的 UI
+- 根據選擇累計「恐懼值」影響結局
+- 3 種結局：逃出/真相/Bad End
+- 用 import_bgm 設定環境音和驚嚇音效"</span></code></pre>
+    </div>
+  </div>
+
+  <div class="card" style="border-left: 3px solid var(--green); margin-top: 16px;">
+    <span class="card-icon">⚔️</span>
+    <h3>15. 戰略 RPG + AVG 混合 <span class="badge badge-green">進階混合</span></h3>
+    <pre style="font-size:12px; margin:8px 0 0;"><code><span class="str">"建立結合 SRPG 戰鬥的視覺小說：劇情部分用 generate_story 產生分支對話，戰鬥部分用網格地圖
+（8x6）回合制，3 個角色各有技能（攻擊/治療/防禦），戰鬥結果影響劇情走向，章節間有角色
+好感度對話（類似支援對話），用 import_bgm 分別設定日常/戰鬥/劇情 BGM 自動切換"</span></code></pre>
+  </div>
+
+  <div class="two-col" style="margin-top: 16px;">
+    <div class="callout" style="margin:0;">
+      <strong>🛠️ generate_story 工具</strong>
+      自動產生結構化劇情 JSON：角色定義、場景背景、對話台詞、情緒標記、選項分支、條件旗標。直接被 GDScript 對話系統讀取。
+    </div>
+    <div class="callout success" style="margin:0;">
+      <strong>🎵 import_bgm 工具</strong>
+      一鍵導入背景音樂：自動建立 AudioStreamPlayer 節點，生成 BGM 控制腳本（淡入/淡出/切換音軌），支援 .ogg/.mp3/.wav。
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 9 ════ -->
+<div class="slide" data-slide="9">
+  <h1>9. 一鍵除錯工具</h1>
+  <p class="subtitle">輸入「幫我除錯」或「除錯工具」，Claude 自動掃描並修復所有錯誤</p>
+
+  <div class="two-col">
+    <div>
+      <h2><span class="icon">🔧</span>觸發方式</h2>
+      <p>在 Claude Code 中輸入以下任一關鍵字：</p>
+      <pre><code><span class="str">"幫我除錯"</span>
+<span class="str">"除錯工具"</span>
+<span class="str">"debug"</span>
+<span class="str">"fix errors"</span></code></pre>
+
+      <h2><span class="icon">⚡</span>自動化流程</h2>
+      <ol class="steps">
+        <li><strong>掃描錯誤</strong> — 呼叫 <code>get_errors</code> 取得所有錯誤</li>
+        <li><strong>讀取除錯輸出</strong> — 呼叫 <code>get_debug_output</code></li>
+        <li><strong>專案驗證</strong> — 呼叫 <code>validate_project</code> 全面健檢</li>
+        <li><strong>逐一修復</strong> — 自動修正腳本、場景、資源錯誤</li>
+        <li><strong>重新驗證</strong> — 確認零錯誤後回報結果</li>
+      </ol>
+    </div>
+    <div>
+      <h2><span class="icon">🎯</span>能修復的問題類型</h2>
+      <table>
+        <tr><th>問題類型</th><th>修復工具</th></tr>
+        <tr><td>GDScript 語法錯誤</td><td><code>edit_script</code> + <code>validate_script</code></td></tr>
+        <tr><td>場景節點問題</td><td><code>modify_node</code> / <code>build_scene</code></td></tr>
+        <tr><td>信號連接錯誤</td><td><code>connect_signal</code></td></tr>
+        <tr><td>缺少資源檔案</td><td><code>create_resource</code> / <code>write_file</code></td></tr>
+        <tr><td>專案設定錯誤</td><td><code>set_project_setting</code></td></tr>
+        <tr><td>輸入映射缺失</td><td><code>configure_input_map</code></td></tr>
+      </table>
+
+      <div class="callout success">
+        <strong>✅ 全自動修復</strong>
+        整個流程無需手動確認每一步，Claude 會自動掃描、分析、修復並驗證，最後給你一份完整報告。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 10 ════ -->
+<div class="slide" data-slide="10">
+  <h1>10. CLI 命令列工具</h1>
+  <p class="subtitle">不需要開啟編輯器，直接在終端機執行驗證、檢查和匯出</p>
+
+  <table>
+    <tr><th>命令</th><th>功能</th><th>範例</th></tr>
+    <tr>
+      <td><code>--validate-scripts</code></td>
+      <td>驗證所有 GDScript 語法</td>
+      <td><code>godot --validate-scripts --path ./my_game</code></td>
+    </tr>
+    <tr>
+      <td><code>--lint-gdscript</code></td>
+      <td>GDScript 程式碼風格檢查</td>
+      <td><code>godot --lint-gdscript --path ./my_game</code></td>
+    </tr>
+    <tr>
+      <td><code>--export-scene-json</code></td>
+      <td>場景匯出為 JSON</td>
+      <td><code>godot --export-scene-json res://main.tscn out.json</code></td>
+    </tr>
+    <tr>
+      <td><code>--import-scene-json</code></td>
+      <td>JSON 匯入為場景</td>
+      <td><code>godot --import-scene-json in.json res://main.tscn</code></td>
+    </tr>
+    <tr>
+      <td><code>--dump-api-json</code></td>
+      <td>匯出完整引擎 API</td>
+      <td><code>godot --dump-api-json api.json</code></td>
+    </tr>
+    <tr>
+      <td><code>--run-gdtests</code></td>
+      <td>執行 GDTest 單元測試</td>
+      <td><code>godot --run-gdtests --path ./my_game</code></td>
+    </tr>
+    <tr>
+      <td><code>--json-output</code></td>
+      <td>所有命令輸出 JSON Lines</td>
+      <td><code>godot --validate-scripts --json-output</code></td>
+    </tr>
+  </table>
+
+  <div class="callout">
+    <strong>💡 搭配 CI/CD</strong>
+    這些 CLI 工具可直接整合到 GitHub Actions 或其他 CI 流程中，實現 GDScript 自動化驗證。
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 11 ════ -->
+<div class="slide" data-slide="11">
+  <h1>11. 輸入映射配置</h1>
+  <p class="subtitle">用 configure_input_map 一次設好所有鍵盤和手把按鍵</p>
+
+  <div class="two-col">
+    <div>
+      <h2><span class="icon">⌨️</span>配置範例</h2>
+      <pre><code>{
+  <span class="str">"actions"</span>: {
+    <span class="str">"move_left"</span>: {
+      <span class="str">"deadzone"</span>: <span class="num">0.5</span>,
+      <span class="str">"events"</span>: [
+        {<span class="str">"type"</span>: <span class="str">"key"</span>, <span class="str">"keycode"</span>: <span class="str">"A"</span>},
+        {<span class="str">"type"</span>: <span class="str">"joypad_axis"</span>,
+         <span class="str">"axis"</span>: <span class="num">0</span>,
+         <span class="str">"axis_value"</span>: <span class="num">-1.0</span>}
+      ]
+    },
+    <span class="str">"jump"</span>: {
+      <span class="str">"deadzone"</span>: <span class="num">0.5</span>,
+      <span class="str">"events"</span>: [
+        {<span class="str">"type"</span>: <span class="str">"key"</span>,
+         <span class="str">"keycode"</span>: <span class="str">"Space"</span>},
+        {<span class="str">"type"</span>: <span class="str">"joypad_button"</span>,
+         <span class="str">"button_index"</span>: <span class="num">0</span>}
+      ]
+    }
+  }
+}</code></pre>
+    </div>
+    <div>
+      <h2><span class="icon">🎮</span>支援的事件類型</h2>
+      <table>
+        <tr><th>類型</th><th>說明</th><th>參數</th></tr>
+        <tr><td><code>key</code></td><td>鍵盤按鍵</td><td><code>keycode</code></td></tr>
+        <tr><td><code>joypad_button</code></td><td>手把按鈕</td><td><code>button_index</code></td></tr>
+        <tr><td><code>joypad_axis</code></td><td>手把搖桿軸</td><td><code>axis</code>, <code>axis_value</code></td></tr>
+      </table>
+
+      <div class="callout success">
+        <strong>✅ 自動持久化</strong>
+        設定完成後會自動寫入 <code>project.godot</code>，不需要手動儲存。
+      </div>
+
+      <h2><span class="icon">🕹️</span>常用按鍵代碼</h2>
+      <p>
+        <code>W</code> <code>A</code> <code>S</code> <code>D</code>
+        <code>Space</code> <code>Shift</code> <code>Ctrl</code>
+        <code>Escape</code> <code>Enter</code>
+        <code>Up</code> <code>Down</code> <code>Left</code> <code>Right</code>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 12 ════ -->
+<div class="slide" data-slide="12">
+  <h1>12. 架構概覽</h1>
+  <p class="subtitle">兩條互補的存取路徑，覆蓋 CLI 和桌面應用場景</p>
+
+  <div class="two-col">
+    <div>
+      <div class="card" style="border-color: var(--primary);">
+        <span class="card-icon">⚙️</span>
+        <h3>C++ MCP 模組 <span class="badge badge-blue">Port 6550</span></h3>
+        <p>
+          直接內建於引擎的原生 C++ 模組<br><br>
+          <strong>特點：</strong><br>
+          • WebSocket + stdio 雙傳輸<br>
+          • JSON-RPC 2.0 協議<br>
+          • 零外部依賴<br>
+          • 專為 Claude Code CLI 設計<br><br>
+          <strong>路徑：</strong><code>modules/mcp_server/</code>
+        </p>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="border-color: var(--green);">
+        <span class="card-icon">🔌</span>
+        <h3>GDScript 插件 <span class="badge badge-green">Port 9080</span></h3>
+        <p>
+          EditorPlugin 形式的 GDScript 插件<br><br>
+          <strong>特點：</strong><br>
+          • 更豐富的編輯器整合<br>
+          • 支援 Undo/Redo<br>
+          • 存取 EditorInterface<br>
+          • 專為 Claude Desktop 設計<br><br>
+          <strong>路徑：</strong><code>misc/dist/addons/godot_mcp/</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-top: 32px;"><span class="icon">📦</span>關鍵模組目錄</h2>
+  <table>
+    <tr><th>路徑</th><th>說明</th></tr>
+    <tr><td><code>modules/mcp_server/</code></td><td>C++ MCP 伺服器主體</td></tr>
+    <tr><td><code>modules/mcp_server/tools/</code></td><td>34 個 MCP 工具實作</td></tr>
+    <tr><td><code>modules/mcp_server/cli/</code></td><td>CLI 驗證、檢查、API 匯出</td></tr>
+    <tr><td><code>modules/mcp_server/scene_json/</code></td><td>.tscn ↔ JSON 雙向轉換</td></tr>
+    <tr><td><code>modules/gdtest/</code></td><td>GDScript 單元測試框架</td></tr>
+    <tr><td><code>modules/gdscript/language_server/</code></td><td>增強版 LSP</td></tr>
+  </table>
+</div>
+
+<!-- ════════════════════════════════════════ SLIDE 13 ════ -->
+<div class="slide" data-slide="13">
+  <h1>13. 快速開始清單</h1>
+  <p class="subtitle">跟著這個清單，5 分鐘內完成從啟動到 AI 生成遊戲的全流程</p>
+
+  <ol class="steps">
+    <li>
+      <strong>啟動編輯器</strong> — 雙擊 <code>bin/godot.windows.editor.x86_64.exe</code>，建立或開啟一個專案
+    </li>
+    <li>
+      <strong>自動完成設定</strong> — 編輯器啟動時自動建立 <code>.mcp.json</code> 並啟動 MCP 伺服器（你不需要做任何事）
+    </li>
+    <li>
+      <strong>啟動 Claude Code</strong> — 在專案目錄執行 <code>claude</code>，自動連接
+    </li>
+    <li>
+      <strong>選一個範例開始</strong> — 參考第 6-8 頁的 15 個範例（含 AVG/Galgame），複製貼上即可。例如：<br>
+      <code>"幫我建一個太空射擊遊戲，有玩家飛船、敵人波次和分數系統"</code>
+    </li>
+    <li>
+      <strong>自動驗證</strong> — Claude 會呼叫 <code>validate_project</code> 確認一切正確
+    </li>
+    <li>
+      <strong>執行遊戲</strong> — 在編輯器按 <kbd>F5</kbd> 或讓 Claude 呼叫 <code>run_scene</code>
+    </li>
+  </ol>
+
+  <div class="callout success" style="margin-top: 24px; text-align: center; font-size: 18px;">
+    <strong>🎉 恭喜！你已經準備好使用 AI-Optimized Godot 了！</strong><br>
+    開始用自然語言創造遊戲吧。
+  </div>
+</div>
+
+</div><!-- /slides-wrapper -->
+
+<div class="key-hint">
+  使用 <kbd>←</kbd> <kbd>→</kbd> 方向鍵或點擊按鈕切換頁面
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const totalSlides = slides.length;
+let current = 0;
+
+// Build dots
+const dotsContainer = document.getElementById('dots');
+for (let i = 0; i < totalSlides; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsContainer.appendChild(d);
+}
+
+function goTo(n) {
+  if (n < 0 || n >= totalSlides || n === current) return;
+  const dir = n > current ? 1 : -1;
+  slides[current].classList.remove('active');
+  slides[current].classList.add(dir > 0 ? 'exit-left' : '');
+  setTimeout(() => slides[current === 0 ? 0 : current].classList.remove('exit-left'), 500);
+
+  const prev = current;
+  current = n;
+  slides[current].classList.add('active');
+
+  // Reset old slide after transition
+  setTimeout(() => { slides[prev].classList.remove('exit-left'); }, 450);
+
+  updateUI();
+}
+
+function navigate(dir) { goTo(current + dir); }
+
+function updateUI() {
+  document.querySelectorAll('.dot').forEach((d, i) =>
+    d.classList.toggle('active', i === current));
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === totalSlides - 1;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+});
+
+updateUI();
+</script>
+</body>
+</html>
