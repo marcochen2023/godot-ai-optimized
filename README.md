@@ -6,6 +6,10 @@
   </a>
 </p>
 
+<p align="center">
+  <strong>English</strong> | <a href="README.zh-TW.md">繁體中文</a>
+</p>
+
 ## Overview
 
 This is a fork of the [Godot Engine](https://godotengine.org) with **built-in AI tooling** via the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/). It enables AI-assisted game development directly from the editor — no plugins or external setup required.
